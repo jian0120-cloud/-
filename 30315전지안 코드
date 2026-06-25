@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>브레인 러시 (Brain Rush) - 두뇌 한계 측정 프로젝트</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+KR:wght@300;400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #0b0f19;
+            color: #f3f4f6;
+        }
+        
+        .font-neon {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Neon Glow Effects */
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+        .glow-emerald {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+        .glow-rose {
+            box-shadow: 0 0 15px rgba(244, 63, 94, 0.5);
+        }
+        .glow-purple {
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.5);
+        }
+        .text-glow-purple {
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.8);
+        }
+        
+        /* Custom animations */
+        @keyframes pulse-fast {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+        .pulse-active {
+            animation: pulse-fast 1s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Header Section (Only visible when logged in) -->
+    <header id="app-header" class="hidden border-b border-gray-800 bg-gray-900/80 backdrop-blur-md sticky top-0 z-50 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('main')">
+                <div class="p-2 bg-gradient-to-tr from-purple-600 to-indigo-600 rounded-lg text-white">
+                    <i data-lucide="brain-circuit" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black font-neon tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-400">
+                        BRAIN RUSH
+                    </h1>
+                    <p class="text-xs text-gray-400">두뇌 측정 플랫폼 v1.2</p>
+                </div>
+            </div>
+            
+            <!-- User Settings / Profile -->
+            <div class="flex items-center space-x-3">
+                <div class="hidden sm:flex flex-col items-end">
+                    <span id="nav-user-name" class="text-sm font-semibold text-gray-200">플레이어</span>
+                    <span id="nav-user-tier" class="text-xs text-emerald-400">등급: 브론즈 브레인</span>
+                </div>
+                <!-- Profile Switch & Settings Trigger -->
+                <button onclick="showProfileSelectionScreen()" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border border-gray-700">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                    프로필 전환
+                </button>
+                <button onclick="openProfileModal()" class="p-2 bg-gray-800 hover:bg-gray-700 rounded-full text-gray-300 transition-colors">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-grow max-w-6xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-start">
+
+        <!-- 0. PROFILE SELECTION SCREEN -->
+        <section id="screen-profile-select" class="space-y-8 py-10 max-w-4xl mx-auto w-full">
+            <div class="text-center space-y-3">
+                <div class="inline-block p-3 bg-purple-500/10 text-purple-400 rounded-2xl mb-2">
+                    <i data-lucide="brain-circuit" class="w-12 h-12"></i>
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-black font-neon tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-indigo-200 to-cyan-400">
+                    BRAIN RUSH
+                </h2>
+                <p class="text-gray-400 text-sm max-w-md mx-auto">
+                    두뇌 분석 한계에 도전할 플레이어 프로필을 선택하거나 새로 생성해주세요.
+                </p>
+            </div>
+
+            <!-- Profile Cards Grid -->
+            <div id="profile-grid" class="grid grid-cols-2 md:grid-cols-4 gap-6 pt-6">
+                <!-- Dynamically injected profiles will go here -->
+            </div>
+
+            <!-- Profile Actions -->
+            <div class="flex justify-center pt-8">
+                <button onclick="openCreateProfileModal()" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 rounded-xl font-bold text-sm text-white transition-all shadow-lg shadow-purple-500/20 flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> 새로운 프로필 만들기
+                </button>
+            </div>
+        </section>
+        
+        <!-- 1. MAIN LOBBY SCREEN -->
+        <section id="screen-main" class="hidden space-y-8 animate-fade-in">
+            <!-- Welcome Banner -->
+            <div class="relative bg-gradient-to-r from-purple-900/40 via-indigo-900/40 to-blue-900/40 border border-purple-500/30 rounded-2xl p-6 sm:p-8 overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 opacity-10">
+                    <i data-lucide="brain" class="w-64 h-64 text-purple-400"></i>
+                </div>
+                <div class="relative z-10 max-w-2xl">
+                    <span class="px-3 py-1 bg-purple-500/20 text-purple-300 text-xs font-bold rounded-full border border-purple-500/30 font-neon uppercase tracking-wider">Project Phase 1</span>
+                    <h2 class="text-2xl sm:text-4xl font-bold mt-3 mb-2 text-white">당신의 두뇌는 얼마나 빠르고 정확한가요?</h2>
+                    <p class="text-gray-300 text-sm sm:text-base leading-relaxed">
+                        반응 속도와 기억력 두 가지 영역의 엄격한 테스트를 통해 한계를 시험해보세요. 기록된 점수는 실시간으로 랭킹 시스템에 반영됩니다.
+                    </p>
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <button onclick="switchTab('reaction')" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold text-sm transition-all duration-200 shadow-lg shadow-blue-500/20 flex items-center gap-2">
+                            <i data-lucide="zap" class="w-4 h-4"></i> 반응속도 테스트
+                        </button>
+                        <button onclick="switchTab('memory')" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-bold text-sm transition-all duration-200 shadow-lg shadow-emerald-500/20 flex items-center gap-2">
+                            <i data-lucide="grid" class="w-4 h-4"></i> 기억력 테스트
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Selection Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Card 1: Reaction Speed -->
+                <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 hover:border-blue-500/50 transition-all duration-300 group flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 bg-blue-500/10 text-blue-400 rounded-xl group-hover:bg-blue-500/20 transition-colors">
+                                <i data-lucide="zap" class="w-8 h-8"></i>
+                            </div>
+                            <span class="text-xs font-semibold text-blue-400 bg-blue-900/30 px-2 py-1 rounded">순발력 영역</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2 group-hover:text-blue-400 transition-colors">1. 반응속도 측정 게임</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed mb-6">
+                            화면의 색상이 붉은색에서 초록색으로 바뀌는 순간, 누구보다 빠르게 화면을 클릭하거나 터치하세요! 밀리초(ms) 단위의 극도 피지컬 측정.
+                        </p>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-gray-800 pt-4 mt-auto">
+                        <div>
+                            <span class="text-xs text-gray-500 block">내 최고 기록</span>
+                            <span id="lobby-best-reaction" class="text-lg font-bold text-blue-400 font-neon">측정 없음</span>
+                        </div>
+                        <button onclick="switchTab('reaction')" class="px-4 py-2 bg-gray-800 group-hover:bg-blue-600 text-gray-300 group-hover:text-white rounded-lg text-sm font-bold transition-all flex items-center gap-1">
+                            시작하기 <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card 2: Memory Matrix -->
+                <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 hover:border-emerald-500/50 transition-all duration-300 group flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl group-hover:bg-emerald-500/20 transition-colors">
+                                <i data-lucide="brain" class="w-8 h-8"></i>
+                            </div>
+                            <span class="text-xs font-semibold text-emerald-400 bg-emerald-900/30 px-2 py-1 rounded">인지기능 영역</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2 group-hover:text-emerald-400 transition-colors">2. 메모리 매트릭스 (기억력)</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed mb-6">
+                            그리드 타일에서 무작위로 밝혀지는 파란색 블록의 위치를 정확히 기억하고 다시 타격하세요. 성공할 때마다 판의 크기가 점점 늘어납니다.
+                        </p>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-gray-800 pt-4 mt-auto">
+                        <div>
+                            <span class="text-xs text-gray-500 block">내 최고 기록</span>
+                            <span id="lobby-best-memory" class="text-lg font-bold text-emerald-400 font-neon">측정 없음</span>
+                        </div>
+                        <button onclick="switchTab('memory')" class="px-4 py-2 bg-gray-800 group-hover:bg-emerald-600 text-gray-300 group-hover:text-white rounded-lg text-sm font-bold transition-all flex items-center gap-1">
+                            시작하기 <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Overview & Quick Rank Panel -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Short Stats -->
+                <div class="bg-gray-900/50 border border-gray-800 rounded-2xl p-6 flex flex-col justify-center items-center text-center">
+                    <div class="p-4 bg-purple-500/10 text-purple-400 rounded-full mb-3">
+                        <i data-lucide="crown" class="w-8 h-8"></i>
+                    </div>
+                    <h4 class="text-sm font-bold text-gray-400">종합 명예의 전당</h4>
+                    <p class="text-xs text-gray-500 mt-1 mb-4">현재까지 등록된 최고 브레인들을 확인하고 도전하세요.</p>
+                    <button onclick="switchTab('rankings')" class="w-full py-2.5 bg-gray-800 hover:bg-gray-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="trophy" class="w-4 h-4"></i> 전체 랭킹 보드 보기
+                    </button>
+                </div>
+
+                <!-- Live Ranking Preview -->
+                <div class="lg:col-span-2 bg-gray-900 border border-gray-800 rounded-2xl p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-ping"></span>
+                            실시간 통합 리더보드 (TOP 3)
+                        </h3>
+                        <span class="text-xs text-gray-500">갱신 완료</span>
+                    </div>
+                    
+                    <div class="space-y-3" id="quick-rank-list">
+                        <!-- Dynamic Generation in JS -->
+                        <div class="text-center text-sm text-gray-500 py-6">랭킹 정보가 존재하지 않습니다. 첫 게임을 기록하세요!</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. REACTION TEST SCREEN -->
+        <section id="screen-reaction" class="hidden space-y-6 animate-fade-in">
+            <!-- Game Header -->
+            <div class="flex justify-between items-center">
+                <button onclick="switchTab('main')" class="text-gray-400 hover:text-white flex items-center gap-2 text-sm transition-colors">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i> 로비로 가기
+                </button>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-gray-400 font-bold font-neon">PERSONAL BEST: <span id="reaction-best-header" class="text-blue-400">0ms</span></span>
+                </div>
+            </div>
+
+            <!-- Game Box -->
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden flex flex-col">
+                <div class="p-6 border-b border-gray-800 flex justify-between items-center bg-gray-950">
+                    <div>
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="zap" class="text-blue-400"></i> 반응속도 테스트 (Reaction Time)
+                        </h2>
+                        <p class="text-xs text-gray-400 mt-0.5">색상이 초록색으로 전환되면 클릭하세요.</p>
+                    </div>
+                    <!-- Score Stats -->
+                    <div class="flex gap-4">
+                        <div class="text-right">
+                            <span class="text-[10px] text-gray-500 uppercase block font-semibold">최근 시도</span>
+                            <span id="reaction-current-ms" class="text-base font-bold text-white font-neon">- ms</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interaction Panel -->
+                <div id="reaction-pad" class="h-96 w-full bg-blue-900/20 hover:bg-blue-900/35 border-2 border-dashed border-blue-500/30 rounded-b-2xl flex flex-col justify-center items-center text-center p-6 cursor-pointer select-none transition-all duration-150">
+                    <div id="reaction-icon-container" class="p-5 bg-blue-500/10 text-blue-400 rounded-full mb-4">
+                        <i data-lucide="play" class="w-12 h-12" id="reaction-pad-icon"></i>
+                    </div>
+                    <h3 id="reaction-pad-title" class="text-xl sm:text-2xl font-bold text-white mb-2">클릭하여 테스트 시작</h3>
+                    <p id="reaction-pad-desc" class="text-gray-400 text-sm max-w-sm">
+                        테스트 패드를 클릭하면 대기 상태에 들어갑니다. 준비되셨나요?
+                    </p>
+                </div>
+            </div>
+
+            <!-- Game Instructions & Guide -->
+            <div class="bg-gray-900/40 border border-gray-800 rounded-xl p-5 text-xs text-gray-400 space-y-2">
+                <p class="font-bold text-gray-300 text-sm mb-1">💡 플레이 가이드</p>
+                <p>1. 파란색 상태에서 마우스 클릭/터치 시 게임 준비 상태(빨간색)로 변경됩니다.</p>
+                <p>2. 임의의 2초~5초 대기 후 화면이 초록색으로 번쩍일 때 최대한 빠르게 반응하세요!</p>
+                <p>3. 초록색으로 바뀌기 전에 먼저 클릭하면 부정 출발로 무효 처리되며 다시 시작해야 합니다.</p>
+            </div>
+        </section>
+
+        <!-- 3. MEMORY MATRIX SCREEN -->
+        <section id="screen-memory" class="hidden space-y-6 animate-fade-in">
+            <!-- Game Header -->
+            <div class="flex justify-between items-center">
+                <button onclick="switchTab('main')" class="text-gray-400 hover:text-white flex items-center gap-2 text-sm transition-colors">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i> 로비로 가기
+                </button>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-gray-400 font-bold font-neon">PERSONAL BEST: <span id="memory-best-header" class="text-emerald-400">Level 1</span></span>
+                </div>
+            </div>
+
+            <!-- Game Box -->
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden flex flex-col">
+                <!-- Info Header -->
+                <div class="p-4 sm:p-6 border-b border-gray-800 flex flex-wrap justify-between items-center gap-4 bg-gray-950">
+                    <div>
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="grid" class="text-emerald-400"></i> 메모리 매트릭스 (Memory Matrix)
+                        </h2>
+                        <p class="text-xs text-gray-400 mt-0.5">점등되는 활성 블록의 정확한 위치를 암기하여 찾아내세요.</p>
+                    </div>
+                    <!-- Status display -->
+                    <div class="flex items-center gap-6">
+                        <div class="text-right">
+                            <span class="text-[10px] text-gray-500 uppercase block font-semibold">현재 레벨</span>
+                            <span id="memory-current-level" class="text-xl font-bold text-emerald-400 font-neon">Level 1</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[10px] text-gray-500 uppercase block font-semibold">목표 타일</span>
+                            <span id="memory-target-count" class="text-xl font-bold text-white font-neon">0 / 0</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[10px] text-gray-500 uppercase block font-semibold">남은 라이프</span>
+                            <div class="flex gap-0.5 mt-1" id="memory-lives-container">
+                                <i data-lucide="heart" class="w-4 h-4 fill-rose-500 text-rose-500"></i>
+                                <i data-lucide="heart" class="w-4 h-4 fill-rose-500 text-rose-500"></i>
+                                <i data-lucide="heart" class="w-4 h-4 fill-rose-500 text-rose-500"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interaction / Grid Stage -->
+                <div class="p-6 flex flex-col justify-center items-center min-h-[400px]">
+                    <!-- Lobby State -->
+                    <div id="memory-lobby-stage" class="text-center max-w-sm">
+                        <div class="p-4 bg-emerald-500/10 text-emerald-400 rounded-full inline-block mb-4">
+                            <i data-lucide="help-circle" class="w-12 h-12"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">기억력 테스트 준비</h3>
+                        <p class="text-gray-400 text-sm mb-6">첫 단계는 3x3 그리드로 시작하며, 완벽하게 통과할 때마다 격자가 커져 기억의 난도를 극대화합니다.</p>
+                        <button onclick="startMemoryGame()" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-500/20">
+                            측정 시작하기
+                        </button>
+                    </div>
+
+                    <!-- Playing State Grid Frame (Hidden initially) -->
+                    <div id="memory-game-stage" class="hidden flex flex-col justify-center items-center">
+                        <div id="memory-status-toast" class="mb-4 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider transition-all">
+                            기억하세요!
+                        </div>
+                        <div id="memory-grid" class="grid gap-2 bg-gray-950 p-4 rounded-2xl border border-gray-800 max-w-md w-full aspect-square">
+                            <!-- JS Inject -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. RANKING BOARD SCREEN -->
+        <section id="screen-rankings" class="hidden space-y-6 animate-fade-in">
+            <!-- Header -->
+            <div class="flex justify-between items-center">
+                <button onclick="switchTab('main')" class="text-gray-400 hover:text-white flex items-center gap-2 text-sm transition-colors">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i> 로비로 가기
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="resetAllRankings()" class="px-3 py-1.5 bg-rose-950/40 text-rose-300 hover:bg-rose-900/60 border border-rose-500/30 rounded-lg text-xs font-bold transition-all">
+                        기록 전체 초기화
+                    </button>
+                </div>
+            </div>
+
+            <!-- Title banner -->
+            <div class="bg-gradient-to-r from-indigo-950 to-purple-950 border border-indigo-500/20 rounded-2xl p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                        <i data-lucide="trophy" class="text-yellow-400 w-7 h-7"></i> 명예의 전당 (Hall of Fame)
+                    </h2>
+                    <p class="text-sm text-gray-400 mt-1">유저들의 반응속도와 최대 도달한 기억력 레벨을 비교 및 실시간 랭킹 산출</p>
+                </div>
+                <div class="flex space-x-2 bg-gray-900 p-1 rounded-xl border border-gray-800">
+                    <button onclick="toggleRankCategory('all')" id="rank-tab-all" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white transition-all">통합 랭킹</button>
+                    <button onclick="toggleRankCategory('reaction')" id="rank-tab-reaction" class="px-3 py-1.5 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition-all">반응속도</button>
+                    <button onclick="toggleRankCategory('memory')" id="rank-tab-memory" class="px-3 py-1.5 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition-all">기억력</button>
+                </div>
+            </div>
+
+            <!-- Real-time Ranking Tables -->
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden shadow-xl">
+                <div class="p-5 border-b border-gray-800 bg-gray-950 flex justify-between items-center">
+                    <h3 id="ranking-table-title" class="text-base font-bold text-white">통합 분석 랭킹</h3>
+                    <span id="rank-count-badge" class="text-xs bg-gray-800 text-gray-300 px-2 py-1 rounded font-mono font-bold">Total: 0</span>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-800 text-gray-400 text-xs font-semibold bg-gray-950/50">
+                                <th class="p-4 text-center w-16">순위</th>
+                                <th class="p-4">플레이어 이름</th>
+                                <th class="p-4 text-center">반응속도 최고기록</th>
+                                <th class="p-4 text-center">기억력 최고레벨</th>
+                                <th class="p-4 text-center">종합 스코어</th>
+                                <th class="p-4 text-center">달성 시간</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ranking-table-body" class="divide-y divide-gray-800 text-sm">
+                            <!-- JS Injection -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Zero State -->
+                <div id="ranking-empty-state" class="hidden p-12 text-center text-gray-500">
+                    <i data-lucide="info" class="w-12 h-12 text-gray-600 mx-auto mb-3"></i>
+                    <p class="text-base font-bold">랭킹 기록이 아직 비어있습니다.</p>
+                    <p class="text-xs mt-1">지금 바로 게임을 플레이해 첫 주인공이 되어보세요!</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-800 bg-gray-950 py-6 px-4 mt-12">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-500">
+            <div class="flex items-center gap-2">
+                <span class="font-neon font-bold text-gray-400 tracking-widest">BRAIN RUSH</span>
+                <span>© 2026. All rights reserved.</span>
+            </div>
+            <div class="flex gap-4">
+                <a href="#" class="hover:text-gray-300 transition-colors">이용 약관</a>
+                <a href="#" class="hover:text-gray-300 transition-colors">개인정보 처리방침</a>
+                <span class="text-emerald-500 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> 플랫폼 정상 작동중</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- PROFILE MODAL (EDIT USER / SETTINGS) -->
+    <div id="profile-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="bg-gray-900 border border-gray-800 w-full max-w-md rounded-2xl overflow-hidden shadow-2xl animate-scale-in">
+            <div class="p-6 border-b border-gray-800 flex justify-between items-center bg-gray-950">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="user-cog" class="text-purple-400"></i> 현재 플레이어 설정
+                </h3>
+                <button onclick="closeProfileModal()" class="text-gray-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 mb-2 uppercase tracking-wide">플레이어 닉네임 수정</label>
+                    <input type="text" id="input-username" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-purple-500 font-bold tracking-wide" placeholder="사용할 이름을 입력해주세요" maxlength="12">
+                </div>
+                <div class="bg-purple-950/20 border border-purple-500/20 rounded-xl p-4 text-xs text-gray-400 space-y-1">
+                    <p class="font-bold text-purple-300">📌 정보</p>
+                    <p>현재 프로필의 이름을 수정할 수 있습니다. 랭킹 데이터에도 실시간 적용됩니다.</p>
+                </div>
+            </div>
+            <div class="p-4 bg-gray-950 border-t border-gray-800 flex justify-between items-center">
+                <button onclick="deleteCurrentProfile()" class="px-4 py-2 bg-rose-950/40 text-rose-300 hover:bg-rose-900/60 border border-rose-500/30 rounded-xl text-xs font-bold transition-all">
+                    프로필 삭제
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="closeProfileModal()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-xl text-xs font-bold text-gray-300 transition-colors">
+                        취소
+                    </button>
+                    <button onclick="saveUserProfile()" class="px-5 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 rounded-xl text-xs font-bold text-white transition-all shadow-lg shadow-purple-500/20">
+                        적용하기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROFILE CREATION MODAL (NEW USER) -->
+    <div id="profile-create-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="bg-gray-900 border border-gray-800 w-full max-w-md rounded-2xl overflow-hidden shadow-2xl">
+            <div class="p-6 border-b border-gray-800 flex justify-between items-center bg-gray-950">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="text-emerald-400"></i> 새로운 프로필 만들기
+                </h3>
+                <button onclick="closeCreateProfileModal()" class="text-gray-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 mb-2 uppercase tracking-wide">플레이어 닉네임 입력</label>
+                    <input type="text" id="input-new-username" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500 font-bold tracking-wide" placeholder="멋진 닉네임을 입력해 주세요 (최대 12자)" maxlength="12">
+                </div>
+                <div class="grid grid-cols-4 gap-3">
+                    <label class="col-span-4 block text-xs font-bold text-gray-400 uppercase tracking-wide">아바타 심볼 선택</label>
+                    <button onclick="selectAvatarIcon('smile')" class="avatar-select-btn p-3 bg-gray-800 hover:bg-gray-700 text-white rounded-xl flex justify-center border-2 border-purple-500" data-avatar="smile">
+                        <i data-lucide="smile" class="w-6 h-6"></i>
+                    </button>
+                    <button onclick="selectAvatarIcon('rocket')" class="avatar-select-btn p-3 bg-gray-800 hover:bg-gray-700 text-gray-400 rounded-xl flex justify-center border-2 border-transparent" data-avatar="rocket">
+                        <i data-lucide="rocket" class="w-6 h-6"></i>
+                    </button>
+                    <button onclick="selectAvatarIcon('gamepad-2')" class="avatar-select-btn p-3 bg-gray-800 hover:bg-gray-700 text-gray-400 rounded-xl flex justify-center border-2 border-transparent" data-avatar="gamepad-2">
+                        <i data-lucide="gamepad-2" class="w-6 h-6"></i>
+                    </button>
+                    <button onclick="selectAvatarIcon('zap')" class="avatar-select-btn p-3 bg-gray-800 hover:bg-gray-700 text-gray-400 rounded-xl flex justify-center border-2 border-transparent" data-avatar="zap">
+                        <i data-lucide="zap" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-4 bg-gray-950 border-t border-gray-800 flex justify-end gap-3">
+                <button onclick="closeCreateProfileModal()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-xl text-xs font-bold text-gray-300 transition-colors">
+                    취소
+                </button>
+                <button onclick="submitNewProfile()" class="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 rounded-xl text-xs font-bold text-white transition-all shadow-lg shadow-emerald-500/20">
+                    프로필 만들기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME OVER / RESULT DIALOG -->
+    <div id="result-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="bg-gray-900 border border-gray-800 w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl">
+            <div class="p-6 text-center">
+                <div id="result-icon-bg" class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i id="result-icon" class="w-8 h-8"></i>
+                </div>
+                <h3 id="result-title" class="text-xl font-bold text-white mb-1">측정 완료!</h3>
+                <p id="result-subtitle" class="text-xs text-gray-400 mb-6">성공적으로 분석이 저장되었습니다</p>
+                
+                <div class="bg-gray-950 border border-gray-800 rounded-xl p-4 mb-6">
+                    <span class="text-[10px] text-gray-500 uppercase block font-semibold tracking-wider">나의 최종 획득 수치</span>
+                    <span id="result-value" class="text-3xl font-black font-neon text-glow-purple tracking-wider">-</span>
+                </div>
+
+                <div class="flex gap-3">
+                    <button id="btn-result-close" class="flex-1 py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold rounded-xl text-sm transition-all">
+                        닫기
+                    </button>
+                    <button id="btn-result-retry" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-indigo-500/20">
+                        다시 도전
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- REUSABLE DYNAMIC CONFIRMATION MODAL (Replaces blocked alert/confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm hidden">
+        <div class="bg-gray-900 border border-gray-800 w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl animate-scale-in">
+            <div class="p-6 text-center space-y-4">
+                <div id="confirm-modal-icon-container" class="w-16 h-16 rounded-full flex items-center justify-center mx-auto">
+                    <i id="confirm-modal-icon" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h3 id="confirm-modal-title" class="text-lg font-bold text-white">확인 필요</h3>
+                    <p id="confirm-modal-desc" class="text-xs text-gray-400 mt-2">이 작업을 계속하시겠습니까?</p>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button onclick="closeConfirmModal()" class="flex-1 py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold rounded-xl text-sm transition-all">
+                        취소
+                    </button>
+                    <button id="confirm-modal-btn-action" onclick="executeConfirmAction()" class="flex-1 py-3 text-white font-bold rounded-xl text-sm transition-all shadow-lg">
+                        실행
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Overlay -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] space-y-2 pointer-events-none"></div>
+
+    <script>
+        /* ==========================================================================
+           GLOBAL APP STATE & INITIALIZATION
+           ========================================================================== */
+        
+        // Default users mock data for initial interaction
+        const DEFAULT_MOCK_USERS = [
+            { id: "mock-1", name: "빛보다빠른자", bestReaction: 142, bestMemory: 11, score: 9800, timestamp: Date.now() - 3600000 * 24 },
+            { id: "mock-2", name: "알파고동생", bestReaction: 178, bestMemory: 15, score: 9550, timestamp: Date.now() - 3600000 * 12 },
+            { id: "mock-3", name: "뇌섹남미래", bestReaction: 215, bestMemory: 8, score: 6200, timestamp: Date.now() - 3600000 * 3 }
+        ];
+
+        let state = {
+            currentUser: {
+                id: '',
+                name: '',
+                avatar: 'smile'
+            },
+            profiles: [], // Stores multiple local profiles: { id, name, avatar, bestReaction, bestMemory, score }
+            localRankings: [], // Master rankings array (contains mock data + all local profile data)
+            personalBests: {
+                reaction: null, // ms
+                memory: null    // Level
+            },
+            selectedAvatar: 'smile',
+            currentRankCategory: 'all' // 'all', 'reaction', 'memory'
+        };
+
+        // Confirmation Modal Logic Callback
+        let confirmActionCallback = null;
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            // Load Scores and Profiles
+            loadRankings();
+            loadProfiles();
+            // Render UI Components
+            lucide.createIcons();
+            
+            // Show Profile Selection screen at startup
+            showProfileSelectionScreen();
+        });
+
+        // Load profiles from LocalStorage
+        function loadProfiles() {
+            let localProfiles = localStorage.getItem('brain_rush_profiles');
+            if (localProfiles) {
+                state.profiles = JSON.parse(localProfiles);
+            } else {
+                // Generate a default initial profile to prevent empty start
+                state.profiles = [
+                    {
+                        id: 'user_default',
+                        name: '초보마스터',
+                        avatar: 'smile',
+                        bestReaction: null,
+                        bestMemory: null,
+                        score: 0
+                    }
+                ];
+                localStorage.setItem('brain_rush_profiles', JSON.stringify(state.profiles));
+            }
+        }
+
+        // Render Profile Selection Screen
+        function showProfileSelectionScreen() {
+            // Hide navigation header & main game screens
+            document.getElementById('app-header').classList.add('hidden');
+            document.getElementById('screen-main').classList.add('hidden');
+            document.getElementById('screen-reaction').classList.add('hidden');
+            document.getElementById('screen-memory').classList.add('hidden');
+            document.getElementById('screen-rankings').classList.add('hidden');
+
+            // Show selection screen
+            document.getElementById('screen-profile-select').classList.remove('hidden');
+
+            const grid = document.getElementById('profile-grid');
+            grid.innerHTML = '';
+
+            state.profiles.forEach(profile => {
+                const card = document.createElement('div');
+                card.className = "bg-gray-900 hover:bg-gray-800 border border-gray-800 hover:border-purple-500/50 rounded-2xl p-5 text-center cursor-pointer transition-all duration-300 transform hover:-translate-y-1 group flex flex-col justify-between min-h-[180px] glow-purple/10";
+                card.onclick = () => selectProfile(profile.id);
+
+                let avatarHtml = `<i data-lucide="${profile.avatar || 'smile'}" class="w-10 h-10 mx-auto text-purple-400 group-hover:scale-110 transition-transform"></i>`;
+
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="p-3.5 bg-purple-500/10 rounded-full inline-block group-hover:bg-purple-500/20 transition-colors">
+                            ${avatarHtml}
+                        </div>
+                        <h3 class="text-base font-bold text-white group-hover:text-purple-300 transition-colors truncate px-1">${escapeHtml(profile.name)}</h3>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-gray-800 text-[11px] text-gray-500 space-y-0.5">
+                        <div>최고반응: <span class="font-neon font-bold text-blue-400">${profile.bestReaction ? profile.bestReaction + 'ms' : '-'}</span></div>
+                        <div>최고기억: <span class="font-neon font-bold text-emerald-400">${profile.bestMemory ? 'Lvl ' + profile.bestMemory : '-'}</span></div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            // "Add New" Quick shortcut card
+            const addCard = document.createElement('div');
+            addCard.className = "border-2 border-dashed border-gray-800 hover:border-purple-500/40 hover:bg-purple-950/5 rounded-2xl p-5 text-center cursor-pointer transition-all duration-300 flex flex-col justify-center items-center min-h-[180px] group";
+            addCard.onclick = openCreateProfileModal;
+            addCard.innerHTML = `
+                <div class="p-3 bg-gray-950 rounded-full text-gray-600 group-hover:text-purple-400 group-hover:bg-purple-500/10 transition-all mb-2">
+                    <i data-lucide="plus" class="w-8 h-8"></i>
+                </div>
+                <span class="text-xs font-bold text-gray-500 group-hover:text-purple-300 transition-colors">새 프로필 추가</span>
+            `;
+            grid.appendChild(addCard);
+
+            lucide.createIcons();
+        }
+
+        // Action when profile is clicked/selected
+        function selectProfile(profileId) {
+            const profile = state.profiles.find(p => p.id === profileId);
+            if (!profile) return;
+
+            state.currentUser.id = profile.id;
+            state.currentUser.name = profile.name;
+            state.currentUser.avatar = profile.avatar || 'smile';
+
+            // Sync Personal Best state from profile object
+            state.personalBests.reaction = profile.bestReaction;
+            state.personalBests.memory = profile.bestMemory;
+
+            // Set Header visual elements
+            document.getElementById('nav-user-name').innerText = profile.name;
+            document.getElementById('input-username').value = profile.name;
+            
+            // Calculate and display simple User Tier based on score
+            const scoreTotal = profile.score || 0;
+            let tierText = "브론즈 브레인";
+            let tierColorClass = "text-emerald-400";
+            if (scoreTotal >= 15000) {
+                tierText = "신화 브레인 (God)";
+                tierColorClass = "text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 font-extrabold";
+            } else if (scoreTotal >= 10000) {
+                tierText = "다이아몬드 브레인";
+                tierColorClass = "text-cyan-400 font-bold";
+            } else if (scoreTotal >= 5000) {
+                tierText = "골드 브레인";
+                tierColorClass = "text-yellow-400 font-bold";
+            } else if (scoreTotal >= 2000) {
+                tierText = "실버 브레인";
+                tierColorClass = "text-gray-300 font-semibold";
+            }
+            
+            const tierBadge = document.getElementById('nav-user-tier');
+            tierBadge.innerText = `등급: ${tierText}`;
+            tierBadge.className = `text-xs ${tierColorClass}`;
+
+            // Reveal Header and shift to Main Screen
+            document.getElementById('screen-profile-select').classList.add('hidden');
+            document.getElementById('app-header').classList.remove('hidden');
+            
+            updateGlobalRecordUI();
+            switchTab('main');
+            
+            showToast(`${profile.name}님, 반갑습니다! 두뇌 트레이닝을 시작하세요.`, "info");
+        }
+
+        // Open Creation dialog
+        function openCreateProfileModal() {
+            document.getElementById('input-new-username').value = '';
+            selectAvatarIcon('smile'); // default
+            document.getElementById('profile-create-modal').classList.remove('hidden');
+        }
+        
+        function closeCreateProfileModal() {
+            document.getElementById('profile-create-modal').classList.add('hidden');
+        }
+
+        // Avatar switcher logic
+        function selectAvatarIcon(avatarType) {
+            state.selectedAvatar = avatarType;
+            
+            // Update button styles
+            const buttons = document.querySelectorAll('.avatar-select-btn');
+            buttons.forEach(btn => {
+                const btnAvatar = btn.getAttribute('data-avatar');
+                if (btnAvatar === avatarType) {
+                    btn.classList.add('border-purple-500');
+                    btn.classList.remove('border-transparent', 'text-gray-400');
+                    btn.classList.add('text-white');
+                } else {
+                    btn.classList.remove('border-purple-500');
+                    btn.classList.add('border-transparent', 'text-gray-400');
+                    btn.classList.remove('text-white');
+                }
+            });
+        }
+
+        // Confirm create action
+        function submitNewProfile() {
+            const rawName = document.getElementById('input-new-username').value.trim();
+            if (!rawName) {
+                showToast("닉네임을 한 글자 이상 입력해주세요.", "error");
+                return;
+            }
+
+            // Create Profile object
+            const newId = 'user_' + Math.random().toString(36).substr(2, 9);
+            const newProfile = {
+                id: newId,
+                name: rawName,
+                avatar: state.selectedAvatar,
+                bestReaction: null,
+                bestMemory: null,
+                score: 0
+            };
+
+            state.profiles.push(newProfile);
+            localStorage.setItem('brain_rush_profiles', JSON.stringify(state.profiles));
+            
+            closeCreateProfileModal();
+            showProfileSelectionScreen();
+            showToast(`새로운 프로필 [${rawName}]이(가) 추가되었습니다.`, "success");
+        }
+
+        // Load rankings and individual personal best records
+        function loadRankings() {
+            let localData = localStorage.getItem('brain_rush_rankings');
+            if (localData) {
+                state.localRankings = JSON.parse(localData);
+            } else {
+                // Initialize with some mock data to keep the screen dynamic and competitive!
+                state.localRankings = [...DEFAULT_MOCK_USERS];
+                localStorage.setItem('brain_rush_rankings', JSON.stringify(state.localRankings));
+            }
+        }
+
+        /* ==========================================================================
+           REUSABLE CUSTOM CONFIRMATION DIALOG SYSTEM (Iframe Compliant)
+           ========================================================================== */
+        
+        function showConfirmModal(options) {
+            const modal = document.getElementById('confirm-modal');
+            const iconContainer = document.getElementById('confirm-modal-icon-container');
+            const icon = document.getElementById('confirm-modal-icon');
+            const title = document.getElementById('confirm-modal-title');
+            const desc = document.getElementById('confirm-modal-desc');
+            const btnAction = document.getElementById('confirm-modal-btn-action');
+            
+            title.innerText = options.title;
+            desc.innerText = options.desc;
+            
+            if (options.type === 'danger') {
+                iconContainer.className = "w-16 h-16 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto";
+                icon.setAttribute('data-lucide', 'alert-triangle');
+                btnAction.className = "flex-1 py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-rose-500/20";
+            } else {
+                iconContainer.className = "w-16 h-16 rounded-full bg-indigo-500/10 text-indigo-400 flex items-center justify-center mx-auto";
+                icon.setAttribute('data-lucide', 'info');
+                btnAction.className = "flex-1 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-indigo-500/20";
+            }
+            
+            btnAction.innerText = options.actionText || '실행';
+            confirmActionCallback = options.onConfirm;
+            
+            lucide.createIcons();
+            modal.classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmActionCallback = null;
+        }
+
+        function executeConfirmAction() {
+            if (confirmActionCallback) {
+                confirmActionCallback();
+            }
+            closeConfirmModal();
+        }
+
+        // Delete currently active profile (Safe Custom Confirm Flow)
+        function deleteCurrentProfile() {
+            if (state.profiles.length <= 1) {
+                showToast("최소 한 개의 프로필은 유지해야 합니다.", "error");
+                return;
+            }
+
+            const targetId = state.currentUser.id;
+            const targetName = state.currentUser.name;
+            
+            showConfirmModal({
+                title: '프로필을 삭제하시겠습니까?',
+                desc: `[${targetName}] 프로필의 모든 개인 분석 결과 및 명예의 전당 기록이 영구적으로 파기되며 다시 복구할 수 없습니다.`,
+                type: 'danger',
+                actionText: '영구 삭제',
+                onConfirm: () => {
+                    // 1. 프로필 목록에서 타겟 제외 후 동기화
+                    state.profiles = state.profiles.filter(p => p.id !== targetId);
+                    localStorage.setItem('brain_rush_profiles', JSON.stringify(state.profiles));
+
+                    // 2. 통합 랭킹 데이터베이스에서 제거 후 동기화
+                    state.localRankings = state.localRankings.filter(entry => entry.id !== targetId);
+                    localStorage.setItem('brain_rush_rankings', JSON.stringify(state.localRankings));
+
+                    // 3. 현재 유저 정보 초기화
+                    state.currentUser = {
+                        id: '',
+                        name: '',
+                        avatar: 'smile'
+                    };
+                    state.personalBests = {
+                        reaction: null,
+                        memory: null
+                    };
+
+                    // 4. 세팅 모달 닫기 및 프로필 선택화면 복귀
+                    closeProfileModal();
+                    showProfileSelectionScreen();
+                    
+                    // 5. 알림 출력 및 테이블 동기화
+                    showToast(`프로필 [${targetName}]이 안전하게 제거되었습니다.`, "info");
+                    renderRankings();
+                }
+            });
+        }
+
+        // Global Score UI Update
+        function updateGlobalRecordUI() {
+            const rBest = state.personalBests.reaction;
+            const mBest = state.personalBests.memory;
+
+            // Lobby elements
+            document.getElementById('lobby-best-reaction').innerText = rBest ? `${rBest}ms` : "기록 없음";
+            document.getElementById('lobby-best-memory').innerText = mBest ? `Level ${mBest}` : "기록 없음";
+
+            // Game screen headers
+            document.getElementById('reaction-best-header').innerText = rBest ? `${rBest}ms` : "측정 필요";
+            document.getElementById('memory-best-header').innerText = mBest ? `Level ${mBest}` : "레벨 1";
+        }
+
+        // Switch screen views smoothly
+        function switchTab(screenId) {
+            // Hide all views
+            document.getElementById('screen-main').classList.add('hidden');
+            document.getElementById('screen-reaction').classList.add('hidden');
+            document.getElementById('screen-memory').classList.add('hidden');
+            document.getElementById('screen-rankings').classList.add('hidden');
+
+            // Show target
+            document.getElementById(`screen-${screenId}`).classList.remove('hidden');
+
+            // Clean up ongoing states if exiting games
+            if (screenId !== 'reaction') resetReactionState();
+            if (screenId !== 'memory') resetMemoryGameUI();
+
+            // Special updates per screen transition
+            if (screenId === 'rankings' || screenId === 'main') {
+                renderRankings();
+            }
+        }
+
+        // Handle Profile Edit Modals
+        function openProfileModal() {
+            document.getElementById('input-username').value = state.currentUser.name;
+            document.getElementById('profile-modal').classList.remove('hidden');
+        }
+        function closeProfileModal() {
+            document.getElementById('profile-modal').classList.add('hidden');
+        }
+        function saveUserProfile() {
+            const rawInput = document.getElementById('input-username').value.trim();
+            if (!rawInput) {
+                showToast("닉네임을 정확히 입력해주세요.", "error");
+                return;
+            }
+
+            const oldName = state.currentUser.name;
+            state.currentUser.name = rawInput;
+
+            // Update in profile state
+            const targetProfile = state.profiles.find(p => p.id === state.currentUser.id);
+            if (targetProfile) {
+                targetProfile.name = rawInput;
+            }
+            localStorage.setItem('brain_rush_profiles', JSON.stringify(state.profiles));
+
+            // Update matching old user entries in the rank list if they exist
+            state.localRankings.forEach(entry => {
+                if (entry.id === state.currentUser.id) {
+                    entry.name = rawInput;
+                }
+            });
+            localStorage.setItem('brain_rush_rankings', JSON.stringify(state.localRankings));
+
+            document.getElementById('nav-user-name').innerText = rawInput;
+            closeProfileModal();
+            renderRankings();
+            showToast(`닉네임이 ${rawInput}(으)로 성공적으로 변경되었습니다.`, "success");
+        }
+
+
+        /* ==========================================================================
+           GAME SYSTEM 1: REACTION TIME TEST
+           ========================================================================== */
+        
+        let reactionTimer = null;
+        let reactionStartTimestamp = null;
+        let reactionTimeoutId = null;
+        let reactionGamePhase = 'idle'; // 'idle', 'waiting', 'clickable', 'result'
+
+        const reactionPad = document.getElementById('reaction-pad');
+        const reactionIconContainer = document.getElementById('reaction-icon-container');
+        const reactionPadIcon = document.getElementById('reaction-pad-icon');
+        const reactionPadTitle = document.getElementById('reaction-pad-title');
+        const reactionPadDesc = document.getElementById('reaction-pad-desc');
+        const reactionCurrentMs = document.getElementById('reaction-current-ms');
+
+        // Click handler for Reaction Pad
+        reactionPad.addEventListener('click', handleReactionPadClick);
+
+        function handleReactionPadClick() {
+            if (reactionGamePhase === 'idle' || reactionGamePhase === 'result') {
+                // Change to Waiting (Preparation phase)
+                startReactionWaitingPhase();
+            } else if (reactionGamePhase === 'waiting') {
+                // User clicked too early! (Foul)
+                triggerReactionFoul();
+            } else if (reactionGamePhase === 'clickable') {
+                // Successful Reaction!
+                completeReactionGame();
+            }
+        }
+
+        function resetReactionState() {
+            if (reactionTimeoutId) {
+                clearTimeout(reactionTimeoutId);
+                reactionTimeoutId = null;
+            }
+            reactionGamePhase = 'idle';
+            reactionPad.className = "h-96 w-full bg-blue-900/20 hover:bg-blue-900/35 border-2 border-dashed border-blue-500/30 rounded-b-2xl flex flex-col justify-center items-center text-center p-6 cursor-pointer select-none transition-all duration-150";
+            
+            reactionIconContainer.className = "p-5 bg-blue-500/10 text-blue-400 rounded-full mb-4";
+            reactionPadIcon.className = "w-12 h-12";
+            reactionPadIcon.setAttribute('data-lucide', 'play');
+            
+            reactionPadTitle.innerText = "클릭하여 테스트 시작";
+            reactionPadDesc.innerText = "테스트 패드를 클릭하면 대기 상태에 들어갑니다. 준비되셨나요?";
+            lucide.createIcons();
+        }
+
+        function startReactionWaitingPhase() {
+            reactionGamePhase = 'waiting';
+            
+            // Adjust styles to Yellow/Red-ish (Waiting mood)
+            reactionPad.className = "h-96 w-full bg-rose-600/70 border-2 border-rose-500/50 rounded-b-2xl flex flex-col justify-center items-center text-center p-6 cursor-pointer select-none transition-all duration-150";
+            reactionIconContainer.className = "p-5 bg-black/20 text-white rounded-full mb-4";
+            reactionPadIcon.setAttribute('data-lucide', 'clock');
+            reactionPadTitle.innerText = "대기하세요...";
+            reactionPadDesc.innerText = "화면이 '초록색'으로 바뀌는 그 순 간 에만 클릭하셔야 합니다!";
+            lucide.createIcons();
+
+            // Setup dynamic timing trigger (random 2 to 5.5 seconds)
+            const randomDelay = Math.random() * 3500 + 2000;
+            
+            reactionTimeoutId = setTimeout(() => {
+                triggerReactionClickablePhase();
+            }, randomDelay);
+        }
+
+        function triggerReactionClickablePhase() {
+            reactionGamePhase = 'clickable';
+            reactionStartTimestamp = performance.now();
+
+            // Set Green screen (Go! Click!)
+            reactionPad.className = "h-96 w-full bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-400 rounded-b-2xl flex flex-col justify-center items-center text-center p-6 cursor-pointer select-none transition-all duration-75 glow-emerald";
+            reactionIconContainer.className = "p-5 bg-white/20 text-white rounded-full mb-4 pulse-active";
+            reactionPadIcon.setAttribute('data-lucide', 'zap');
+            reactionPadTitle.className = "text-xl sm:text-3xl font-black text-white mb-2 tracking-wide font-neon text-glow-purple";
+            reactionPadTitle.innerText = "지금 클릭하세요!!!";
+            reactionPadDesc.innerText = "지금 당장 패드를 터치하거나 마우스 클릭하세요!";
+            lucide.createIcons();
+        }
+
+        function triggerReactionFoul() {
+            // Cancel timeout
+            if (reactionTimeoutId) {
+                clearTimeout(reactionTimeoutId);
+                reactionTimeoutId = null;
+            }
+            
+            reactionGamePhase = 'result';
+            reactionPad.className = "h-96 w-full bg-yellow-600/30 border-2 border-yellow-500/50 rounded-b-2xl flex flex-col justify-center items-center text-center p-6 cursor-pointer select-none transition-all duration-150";
+            reactionIconContainer.className = "p-5 bg-yellow-500/10 text-yellow-500 rounded-full mb-4";
+            reactionPadIcon.setAttribute('data-lucide', 'alert-triangle');
+            reactionPadTitle.innerText = "너무 성급했습니다!";
+            reactionPadDesc.innerText = "초록색 화면으로 변하기 전에 클릭하셨습니다. 화면을 클릭해 다시 시작하세요.";
+            lucide.createIcons();
+
+            showToast("부정 출발! 타이밍을 준수하세요.", "error");
+        }
+
+        function completeReactionGame() {
+            const reactionEndTimestamp = performance.now();
+            const elapsedMs = Math.round(reactionEndTimestamp - reactionStartTimestamp);
+            
+            reactionGamePhase = 'result';
+            reactionCurrentMs.innerText = `${elapsedMs} ms`;
+
+            // Reset visual to success
+            reactionPad.className = "h-96 w-full bg-blue-900/40 border-2 border-blue-500/50 rounded-b-2xl flex flex-col justify-center items-center text-center p-6 cursor-pointer select-none transition-all duration-150";
+            reactionIconContainer.className = "p-5 bg-emerald-500/10 text-emerald-400 rounded-full mb-4";
+            reactionPadIcon.setAttribute('data-lucide', 'check-circle');
+            reactionPadTitle.innerText = `${elapsedMs} ms 측정 완료!`;
+            reactionPadDesc.innerText = "화면을 다시 터치하면 새 반응속도 측정을 시작합니다.";
+            lucide.createIcons();
+
+            // Save Records
+            saveScoreRecord('reaction', elapsedMs);
+        }
+
+
+        /* ==========================================================================
+           GAME SYSTEM 2: MEMORY MATRIX (MEMORY TEST)
+           ========================================================================== */
+
+        let memoryState = {
+            currentLevel: 1,
+            gridSize: 3,       // 3x3 to 6x6 etc.
+            activeTilesCount: 3,
+            maxLives: 3,
+            currentLives: 3,
+            activeTileIndices: [],
+            userSelectedIndices: [],
+            isShowingPattern: false,
+            isPlaying: false
+        };
+
+        const gridContainer = document.getElementById('memory-grid');
+        const memoryLobbyStage = document.getElementById('memory-lobby-stage');
+        const memoryGameStage = document.getElementById('memory-game-stage');
+        const memoryStatusToast = document.getElementById('memory-status-toast');
+        const memoryCurrentLevelLabel = document.getElementById('memory-current-level');
+        const memoryTargetCountLabel = document.getElementById('memory-target-count');
+        const memoryLivesContainer = document.getElementById('memory-lives-container');
+
+        function startMemoryGame() {
+            memoryState.currentLevel = 1;
+            memoryState.gridSize = 3;
+            memoryState.activeTilesCount = 3;
+            memoryState.currentLives = memoryState.maxLives;
+            memoryState.isPlaying = true;
+
+            memoryLobbyStage.classList.add('hidden');
+            memoryGameStage.classList.remove('hidden');
+
+            setupMemoryLevel();
+        }
+
+        function resetMemoryGameUI() {
+            memoryState.isPlaying = false;
+            memoryLobbyStage.classList.remove('hidden');
+            memoryGameStage.classList.add('hidden');
+            gridContainer.innerHTML = '';
+        }
+
+        function setupMemoryLevel() {
+            // Determine level parameters
+            const level = memoryState.currentLevel;
+            if (level <= 2) {
+                memoryState.gridSize = 3;
+                memoryState.activeTilesCount = 2 + level; // 3, 4
+            } else if (level <= 5) {
+                memoryState.gridSize = 4;
+                memoryState.activeTilesCount = 2 + level; // 5, 6, 7
+            } else if (level <= 8) {
+                memoryState.gridSize = 5;
+                memoryState.activeTilesCount = level;     // 6, 7, 8
+            } else {
+                memoryState.gridSize = 6;
+                memoryState.activeTilesCount = Math.min(8 + (level - 8), 16); // cap at 16
+            }
+
+            memoryState.userSelectedIndices = [];
+            memoryState.activeTileIndices = generateRandomIndices(
+                memoryState.gridSize * memoryState.gridSize, 
+                memoryState.activeTilesCount
+            );
+
+            // Update Header labels
+            memoryCurrentLevelLabel.innerText = `Level ${level}`;
+            memoryTargetCountLabel.innerText = `0 / ${memoryState.activeTilesCount}`;
+            updateMemoryLivesDisplay();
+
+            // Build grid
+            buildGridDOM();
+
+            // Show Pattern
+            revealMemoryPattern();
+        }
+
+        function buildGridDOM() {
+            gridContainer.innerHTML = '';
+            
+            // Set dynamic grid configuration based on grid size
+            gridContainer.style.gridTemplateColumns = `repeat(${memoryState.gridSize}, minmax(0, 1fr))`;
+            gridContainer.style.gridTemplateRows = `repeat(${memoryState.gridSize}, minmax(0, 1fr))`;
+
+            const totalTiles = memoryState.gridSize * memoryState.gridSize;
+
+            for (let i = 0; i < totalTiles; i++) {
+                const cell = document.createElement('button');
+                cell.className = "bg-gray-800 hover:bg-gray-700 active:scale-95 border border-gray-700/50 rounded-xl transition-all aspect-square outline-none cursor-pointer";
+                cell.dataset.index = i;
+                cell.addEventListener('click', () => handleGridCellClick(cell, i));
+                gridContainer.appendChild(cell);
+            }
+        }
+
+        function revealMemoryPattern() {
+            memoryState.isShowingPattern = true;
+            disableGridInteraction();
+
+            memoryStatusToast.innerText = "기억의 순간!";
+            memoryStatusToast.className = "mb-4 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider bg-blue-900/40 text-blue-300 border border-blue-500/30 animate-pulse";
+
+            // Light up target indices
+            setTimeout(() => {
+                const cells = gridContainer.children;
+                memoryState.activeTileIndices.forEach(idx => {
+                    if (cells[idx]) {
+                        cells[idx].classList.remove('bg-gray-800', 'hover:bg-gray-700');
+                        cells[idx].classList.add('bg-blue-500', 'glow-blue', 'scale-95');
+                    }
+                });
+
+                // Hold for 1.2s then clear
+                setTimeout(() => {
+                    const allCells = Array.from(gridContainer.children);
+                    allCells.forEach(cell => {
+                        cell.classList.remove('bg-blue-500', 'glow-blue', 'scale-95');
+                        cell.classList.add('bg-gray-800', 'hover:bg-gray-700');
+                    });
+
+                    // Start Game Play stage
+                    memoryState.isShowingPattern = false;
+                    enableGridInteraction();
+                    memoryStatusToast.innerText = "동일한 패턴 타일을 클릭하세요!";
+                    memoryStatusToast.className = "mb-4 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider bg-yellow-900/40 text-yellow-300 border border-yellow-500/30";
+                }, 1200);
+
+            }, 400);
+        }
+
+        function handleGridCellClick(cellElement, index) {
+            if (memoryState.isShowingPattern || !memoryState.isPlaying) return;
+
+            // If already processed, ignore
+            if (cellElement.disabled || cellElement.classList.contains('bg-indigo-600') || cellElement.classList.contains('bg-rose-600')) {
+                return;
+            }
+
+            // Verify if correct selection
+            if (memoryState.activeTileIndices.includes(index)) {
+                // Correct!
+                cellElement.classList.remove('bg-gray-800', 'hover:bg-gray-700');
+                cellElement.classList.add('bg-indigo-600', 'text-white', 'glow-blue');
+                cellElement.innerHTML = `<i data-lucide="check" class="w-6 h-6 mx-auto"></i>`;
+                lucide.createIcons();
+
+                memoryState.userSelectedIndices.push(index);
+                memoryTargetCountLabel.innerText = `${memoryState.userSelectedIndices.length} / ${memoryState.activeTilesCount}`;
+
+                // Win check for this level
+                if (memoryState.userSelectedIndices.length === memoryState.activeTilesCount) {
+                    levelClear();
+                }
+            } else {
+                // Wrong block!
+                cellElement.classList.remove('bg-gray-800', 'hover:bg-gray-700');
+                cellElement.classList.add('bg-rose-600', 'text-white', 'glow-rose');
+                cellElement.innerHTML = `<i data-lucide="x" class="w-6 h-6 mx-auto"></i>`;
+                lucide.createIcons();
+
+                // Lock the clicked tile
+                cellElement.disabled = true;
+
+                // Decrease lives
+                memoryState.currentLives--;
+                updateMemoryLivesDisplay();
+                showToast("잘못된 타일입니다! 라이프가 1 감소했습니다.", "error");
+
+                if (memoryState.currentLives <= 0) {
+                    gameOverMemory();
+                }
+            }
+        }
+
+        function levelClear() {
+            disableGridInteraction();
+            
+            memoryStatusToast.innerText = "성공! 다음 단계로 도약합니다!";
+            memoryStatusToast.className = "mb-4 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider bg-emerald-900/40 text-emerald-300 border border-emerald-500/30";
+
+            // Flash screen
+            setTimeout(() => {
+                memoryState.currentLevel++;
+                setupMemoryLevel();
+            }, 1000);
+        }
+
+        function gameOverMemory() {
+            disableGridInteraction();
+            memoryState.isPlaying = false;
+
+            const reachedLevel = memoryState.currentLevel;
+
+            // Show results
+            saveScoreRecord('memory', reachedLevel);
+        }
+
+        function disableGridInteraction() {
+            const cells = Array.from(gridContainer.children);
+            cells.forEach(cell => cell.style.pointerEvents = 'none');
+        }
+
+        function enableGridInteraction() {
+            const cells = Array.from(gridContainer.children);
+            cells.forEach(cell => cell.style.pointerEvents = 'auto');
+        }
+
+        function updateMemoryLivesDisplay() {
+            memoryLivesContainer.innerHTML = '';
+            for (let i = 0; i < memoryState.maxLives; i++) {
+                const heart = document.createElement('span');
+                if (i < memoryState.currentLives) {
+                    heart.innerHTML = `<i data-lucide="heart" class="w-5 h-5 fill-rose-500 text-rose-500"></i>`;
+                } else {
+                    heart.innerHTML = `<i data-lucide="heart" class="w-5 h-5 text-gray-700"></i>`;
+                }
+                memoryLivesContainer.appendChild(heart);
+            }
+            lucide.createIcons();
+        }
+
+        // Helper: Generate random index arrays
+        function generateRandomIndices(totalCells, neededCount) {
+            let list = Array.from({ length: totalCells }, (_, i) => i);
+            // Shuffle
+            for (let i = list.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [list[i], list[j]] = [list[j], list[i]];
+            }
+            return list.slice(0, neededCount);
+        }
+
+
+        /* ==========================================================================
+           CORE LOGIC & COMPREHENSIVE SCORE / RANKING BOARD SYSTEM
+           ========================================================================== */
+
+        function saveScoreRecord(gameType, rawValue) {
+            let scoreCalculated = 0;
+            
+            // Calculate relative general ranking points
+            if (gameType === 'reaction') {
+                scoreCalculated = Math.max(Math.floor(10000 - (rawValue - 120) * 15), 500);
+            } else if (gameType === 'memory') {
+                scoreCalculated = rawValue * 1000;
+            }
+
+            // 1. Sync Active Local Profile data
+            const activeProfile = state.profiles.find(p => p.id === state.currentUser.id);
+            if (activeProfile) {
+                if (gameType === 'reaction') {
+                    if (!activeProfile.bestReaction || rawValue < activeProfile.bestReaction) {
+                        activeProfile.bestReaction = rawValue;
+                        state.personalBests.reaction = rawValue;
+                    }
+                } else if (gameType === 'memory') {
+                    if (!activeProfile.bestMemory || rawValue > activeProfile.bestMemory) {
+                        activeProfile.bestMemory = rawValue;
+                        state.personalBests.memory = rawValue;
+                    }
+                }
+
+                // Recalculate combined score for profile
+                const rVal = activeProfile.bestReaction || 450;
+                const mVal = activeProfile.bestMemory || 1;
+                const recWeight = Math.max(Math.floor(10000 - (rVal - 120) * 15), 500);
+                const memWeight = mVal * 1000;
+                activeProfile.score = recWeight + memWeight;
+
+                localStorage.setItem('brain_rush_profiles', JSON.stringify(state.profiles));
+            }
+
+            // 2. Sync to Universal Leaderboard List
+            let userEntry = state.localRankings.find(entry => entry.id === state.currentUser.id);
+
+            if (!userEntry) {
+                userEntry = {
+                    id: state.currentUser.id,
+                    name: state.currentUser.name,
+                    bestReaction: gameType === 'reaction' ? rawValue : null,
+                    bestMemory: gameType === 'memory' ? rawValue : null,
+                    score: scoreCalculated,
+                    timestamp: Date.now()
+                };
+                state.localRankings.push(userEntry);
+            } else {
+                // Update properties
+                userEntry.name = state.currentUser.name; // Keep name fresh
+                if (gameType === 'reaction') {
+                    if (!userEntry.bestReaction || rawValue < userEntry.bestReaction) {
+                        userEntry.bestReaction = rawValue;
+                    }
+                } else if (gameType === 'memory') {
+                    if (!userEntry.bestMemory || rawValue > userEntry.bestMemory) {
+                        userEntry.bestMemory = rawValue;
+                    }
+                }
+                
+                // Recalculate combined performance scores
+                const reactionValue = userEntry.bestReaction || 450;
+                const memoryValue = userEntry.bestMemory || 1;
+                
+                const recPart = Math.max(Math.floor(10000 - (reactionValue - 120) * 15), 500);
+                const memPart = memoryValue * 1000;
+                
+                userEntry.score = recPart + memPart;
+                userEntry.timestamp = Date.now();
+            }
+
+            // Save state to local browser
+            localStorage.setItem('brain_rush_rankings', JSON.stringify(state.localRankings));
+            
+            // Sync Lobby / Headers
+            updateGlobalRecordUI();
+            renderRankings();
+
+            // Open Result Modal
+            showResultModal(gameType, rawValue, scoreCalculated);
+        }
+
+        function showResultModal(gameType, value, points) {
+            const modal = document.getElementById('result-modal');
+            const iconBg = document.getElementById('result-icon-bg');
+            const icon = document.getElementById('result-icon');
+            const title = document.getElementById('result-title');
+            const subTitle = document.getElementById('result-subtitle');
+            const valDisplay = document.getElementById('result-value');
+            
+            const btnClose = document.getElementById('btn-result-close');
+            const btnRetry = document.getElementById('btn-result-retry');
+
+            if (gameType === 'reaction') {
+                iconBg.className = "w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 bg-blue-500/10 text-blue-400";
+                icon.setAttribute('data-lucide', 'zap');
+                title.innerText = "반응속도 테스트 완료!";
+                subTitle.innerText = "귀하의 순발력 등급을 계산합니다.";
+                valDisplay.innerText = `${value} ms`;
+
+                btnRetry.onclick = () => {
+                    modal.classList.add('hidden');
+                    resetReactionState();
+                };
+            } else if (gameType === 'memory') {
+                iconBg.className = "w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 bg-emerald-500/10 text-emerald-400";
+                icon.setAttribute('data-lucide', 'brain');
+                title.innerText = "기억력 테스트 종료!";
+                subTitle.innerText = "도달한 레벨 수치를 성공적으로 저장하였습니다.";
+                valDisplay.innerText = `LEVEL ${value}`;
+
+                btnRetry.onclick = () => {
+                    modal.classList.add('hidden');
+                    startMemoryGame();
+                };
+            }
+
+            lucide.createIcons();
+
+            btnClose.onclick = () => {
+                modal.classList.add('hidden');
+                switchTab('main');
+            };
+
+            modal.classList.remove('hidden');
+        }
+
+        // Render Main Rankings List
+        function renderRankings() {
+            const tableBody = document.getElementById('ranking-table-body');
+            const emptyState = document.getElementById('ranking-empty-state');
+            const countBadge = document.getElementById('rank-count-badge');
+            
+            tableBody.innerHTML = '';
+
+            let sortedList = [...state.localRankings];
+
+            // Filter or Sort based on category selection
+            if (state.currentRankCategory === 'all') {
+                sortedList.sort((a, b) => b.score - a.score);
+            } else if (state.currentRankCategory === 'reaction') {
+                sortedList = sortedList.filter(u => u.bestReaction !== null && u.bestReaction !== undefined);
+                sortedList.sort((a, b) => a.bestReaction - b.bestReaction);
+            } else if (state.currentRankCategory === 'memory') {
+                sortedList = sortedList.filter(u => u.bestMemory !== null && u.bestMemory !== undefined);
+                sortedList.sort((a, b) => b.bestMemory - a.bestMemory);
+            }
+
+            countBadge.innerText = `Total: ${sortedList.length}`;
+
+            if (sortedList.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            // Populate Table
+            sortedList.forEach((entry, idx) => {
+                const tr = document.createElement('tr');
+                const isMe = entry.id === state.currentUser.id;
+                
+                if (isMe) {
+                    tr.className = "bg-indigo-900/20 hover:bg-indigo-900/30 text-indigo-200 border-l-4 border-indigo-500";
+                } else {
+                    tr.className = "hover:bg-gray-800/50 transition-colors";
+                }
+
+                const dateStr = entry.timestamp ? new Date(entry.timestamp).toLocaleDateString('ko-KR', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }) : '-';
+
+                let rankLabel = `<span class="font-mono">${idx + 1}</span>`;
+                if (idx === 0) rankLabel = `<i data-lucide="crown" class="w-5 h-5 text-yellow-400 mx-auto"></i>`;
+                else if (idx === 1) rankLabel = `<i data-lucide="medal" class="w-5 h-5 text-gray-400 mx-auto"></i>`;
+                else if (idx === 2) rankLabel = `<i data-lucide="medal" class="w-5 h-5 text-amber-600 mx-auto"></i>`;
+
+                tr.innerHTML = `
+                    <td class="p-4 text-center font-bold">${rankLabel}</td>
+                    <td class="p-4 font-bold">
+                        <div class="flex items-center gap-2">
+                            <span>${escapeHtml(entry.name)}</span>
+                            ${isMe ? '<span class="px-1.5 py-0.5 bg-indigo-500 text-[10px] text-white rounded">MY</span>' : ''}
+                        </div>
+                    </td>
+                    <td class="p-4 text-center font-neon font-bold text-blue-400">
+                        ${entry.bestReaction ? `${entry.bestReaction}ms` : '<span class="text-gray-700">-</span>'}
+                    </td>
+                    <td class="p-4 text-center font-neon font-bold text-emerald-400">
+                        ${entry.bestMemory ? `Level ${entry.bestMemory}` : '<span class="text-gray-700">-</span>'}
+                    </td>
+                    <td class="p-4 text-center font-neon font-bold text-purple-400 text-glow-purple">
+                        ${entry.score ? entry.score.toLocaleString() : '0'} pts
+                    </td>
+                    <td class="p-4 text-center text-xs text-gray-500">${dateStr}</td>
+                `;
+
+                tableBody.appendChild(tr);
+            });
+
+            // Update Quick Lobby preview (Displays top 3 global scores)
+            renderLobbyPreview();
+            lucide.createIcons();
+        }
+
+        // Mini preview widget on main home screen
+        function renderLobbyPreview() {
+            const previewContainer = document.getElementById('quick-rank-list');
+            previewContainer.innerHTML = '';
+
+            const topThree = [...state.localRankings]
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 3);
+
+            if (topThree.length === 0) {
+                previewContainer.innerHTML = `<div class="text-center text-sm text-gray-500 py-6">정적 랭킹 정보가 아직 기록되지 않았습니다.</div>`;
+                return;
+            }
+
+            topThree.forEach((user, index) => {
+                const rankColor = index === 0 ? "text-yellow-400" : index === 1 ? "text-gray-300" : "text-amber-500";
+                const borderGlow = index === 0 ? "border-yellow-500/30 bg-yellow-950/10" : "border-gray-800";
+                
+                const item = document.createElement('div');
+                item.className = `flex items-center justify-between p-3.5 border ${borderGlow} rounded-xl bg-gray-950/50`;
+                item.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="font-neon font-black ${rankColor} text-lg w-6 text-center">${index + 1}</span>
+                        <div>
+                            <span class="text-sm font-bold text-white">${escapeHtml(user.name)}</span>
+                            <span class="text-[10px] text-gray-500 block">통합 종합점수: ${user.score.toLocaleString()} pts</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 text-right">
+                        <div>
+                            <span class="text-[10px] text-gray-500 block font-semibold">순발/기억</span>
+                            <span class="text-xs font-mono text-gray-300 font-bold">
+                                ${user.bestReaction ? `${user.bestReaction}ms` : '-'} / Lvl ${user.bestMemory || '-'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+                previewContainer.appendChild(item);
+            });
+        }
+
+        // Toggle Rank Type Tab
+        function toggleRankCategory(category) {
+            state.currentRankCategory = category;
+
+            // Reset Tab styling
+            document.getElementById('rank-tab-all').className = "px-3 py-1.5 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition-all";
+            document.getElementById('rank-tab-reaction').className = "px-3 py-1.5 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition-all";
+            document.getElementById('rank-tab-memory').className = "px-3 py-1.5 text-xs font-bold rounded-lg text-gray-400 hover:text-white transition-all";
+
+            document.getElementById(`rank-tab-${category}`).className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white transition-all";
+
+            // Title Dynamic update
+            const titleElement = document.getElementById('ranking-table-title');
+            if (category === 'all') titleElement.innerText = "통합 분석 랭킹";
+            else if (category === 'reaction') titleElement.innerText = "반응속도 특화 순위 (낮을수록 유리)";
+            else if (category === 'memory') titleElement.innerText = "메모리 격자 특화 순위 (높을수록 유리)";
+
+            renderRankings();
+        }
+
+        // Reset Score Records (Safe Custom Confirm Flow)
+        function resetAllRankings() {
+            showConfirmModal({
+                title: '전체 기록을 초기화하시겠습니까?',
+                desc: '모든 플레이어 프로필의 점수 데이터 및 분석 랭킹이 초기 상대로 돌아가며 기본 시뮬레이션 데이터가 재구축됩니다.',
+                type: 'danger',
+                actionText: '전체 초기화',
+                onConfirm: () => {
+                    localStorage.removeItem('brain_rush_rankings');
+                    // Keep profiles but reset their scores
+                    state.profiles.forEach(p => {
+                        p.bestReaction = null;
+                        p.bestMemory = null;
+                        p.score = 0;
+                    });
+                    localStorage.setItem('brain_rush_profiles', JSON.stringify(state.profiles));
+                    state.personalBests = { reaction: null, memory: null };
+                    
+                    loadRankings();
+                    updateGlobalRecordUI();
+                    showToast("모든 랭킹 및 유저 점수 기록이 안전하게 초기화되었습니다.", "info");
+                }
+            });
+        }
+
+
+        /* ==========================================================================
+           UTILITIES & COMPONENT HELPER FUNCTIONS
+           ========================================================================== */
+
+        // Pure JS Alert Toast System
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = type === "success" ? "bg-emerald-950 text-emerald-300 border-emerald-500/50" 
+                          : type === "error" ? "bg-rose-950 text-rose-300 border-rose-500/50" 
+                          : "bg-blue-950 text-blue-300 border-blue-500/50";
+            
+            const iconName = type === "success" ? "check-circle" : type === "error" ? "alert-circle" : "info";
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border text-sm shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto max-w-sm ${bgClass}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="font-semibold leading-tight">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Escape helper (Prevent XSS injections on names)
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
